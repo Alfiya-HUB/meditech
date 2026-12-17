@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Medicine Inventory{% endblock %}
+{% block page_title %}Medicine Inventory{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Search &amp; Filter Inventory</h2>
+      <p style="font-size:0.84rem;color:var(--muted);">
+        Usable stock automatically excludes expired batches. Click a medicine to manage batches.
+      </p>
+    </div>
+    <a href="{{ url_for('add_medicine') }}" class="btn btn-primary">+ Add Medicine</a>
+  </div>
+
+  <form method="GET" action="{{ url_for('inventory') }}" class="form-grid" style="align-items:end;">
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="q">Search Medicine / ID / Manufacturer</label>
+      <input type="text" id="q" name="q" value="{{ search_query }}" placeholder="e.g. Amoxicillin, MED-, Cipla">
+    </div>
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="category">Category</label>
+      <select id="category" name="category">
+        <option value="all">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label for="status">Stock Status</label>
+      <select id="status" name="status">
+        <option value="all" {% if selected_status == 'all' %}selected{% endif %}>All Statuses</option>
+        <option value="in_stock" {% if selected_status == 'in_stock' %}selected{% endif %}>In Stock</option>
+        <option value="low_stock" {% if selected_status == 'low_stock' %}selected{% endif %}>Low Stock</option>
+        <option value="out_of_stock" {% if selected_status == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+      </select>
+    </div>
+
+    <div class="actions-row">
+      <button type="submit" class="btn btn-primary">Apply Filter</button>
+      <a href="{{ url_for('inventory') }}" class="btn btn-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Medicines Catalog</h2>
+    <span style="font-size:0.84rem;color:var(--muted);">Showing {{ total_matching }} item(s) on this page</span>
+  </div>
+
+  {% if medicines %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID &amp; Name</th>
+            <th>Category</th>
+            <th>Manufacturer</th>
+            <th>Batches</th>
+            <th>Usable Qty</th>
+            <th>Threshold</th>
+            <th>Nearest Expiry</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for med in medicines %}
+          <tr>
+            <td>
+              <a href="{{ url_for('medicine_details', medicine_id=med.medicine_id) }}"><strong>{{ med.name }}</strong></a>
+              <div style="font-size:0.76rem;color:var(--muted);">{{ med.medicine_id }}</div>
+            </td>
+            <td>{{ med.category }}</td>
+            <td>{{ med.manufacturer }}</td>
+            <td>
+              {{ med.batch_count }}
+              {% if med.expired_batches > 0 %}
+                <span class="badge badge-danger">{{ med.expired_batches }} exp</span>
+              {% endif %}
+            </td>
+            <td>
+              <strong>{{ med.usable_qty }}</strong>
+              {% if med.expired_qty > 0 %}
+                <div style="font-size:0.74rem;color:var(--danger);">{{ med.expired_qty }} expired excluded</div>
+              {% endif %}
+            </td>
+            <td>{{ med.min_threshold }}</td>
+            <td>{{ med.nearest_expiry }}</td>
+            <td>
+              {% if med.stock_status == 'in_stock' %}
+                <span class="badge badge-success">{{ med.stock_label }}</span>
+              {% elif med.stock_status == 'low_stock' %}
+                <span class="badge badge-warning">{{ med.stock_label }}</span>
+              {% else %}
+                <span class="badge badge-danger">{{ med.stock_label }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="actions-row">
+                <a href="{{ url_for('medicine_details', medicine_id=med.medicine_id) }}" class="btn btn-secondary btn-sm">Details</a>
+                <a href="{{ url_for('edit_medicine', medicine_id=med.medicine_id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="actions-row" style="justify-content: space-between; margin-top: 1rem;">
+      <div>
+        {% if has_prev %}
+          {% if has_filters %}
+            <a href="{{ url_for('inventory', q=search_query, category=selected_category, status=selected_status, page=page-1) }}" class="btn btn-secondary btn-sm">&larr; Previous</a>
+          {% else %}
+            <a href="{{ url_for('inventory') }}" class="btn btn-secondary btn-sm">&laquo; First Page</a>
+          {% endif %}
+        {% endif %}
+      </div>
+      <div>
+        {% if has_next %}
+          {% if has_filters %}
+            <a href="{{ url_for('inventory', q=search_query, category=selected_category, status=selected_status, page=page+1) }}" class="btn btn-primary btn-sm">Next &rarr;</a>
+          {% else %}
+            <a href="{{ url_for('inventory', cursor=next_cursor) }}" class="btn btn-primary btn-sm">Next Page &rarr;</a>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      No medicines matched your query. <a href="{{ url_for('add_medicine') }}">Add a new medicine</a>.
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

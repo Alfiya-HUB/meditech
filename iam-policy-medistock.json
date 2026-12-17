@@ -1,0 +1,33 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "MediStockDynamoDBTablesAndIndexes",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:PutItem",
+        "dynamodb:UpdateItem",
+        "dynamodb:DeleteItem",
+        "dynamodb:BatchWriteItem",
+        "dynamodb:Query",
+        "dynamodb:Scan",
+        "dynamodb:DescribeTable"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/medistock_users",
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/medistock_medicines",
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/medistock_medicines/index/*",
+        "arn:aws:dynamodb:us-east-1:YOUR_ACCOUNT_ID:table/medistock_activity"
+      ]
+    },
+    {
+      "Sid": "MediStockSNSPublishAlerts",
+      "Effect": "Allow",
+      "Action": [
+        "sns:Publish"
+      ],
+      "Resource": "arn:aws:sns:us-east-1:YOUR_ACCOUNT_ID:medistock-low-stock-alerts"
+    }
+  ]
+}

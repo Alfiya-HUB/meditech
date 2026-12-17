@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block public_content %}
+<div class="card" style="max-width: 520px; margin: 1.5rem auto; padding: 1.75rem;">
+  <h2 style="margin-bottom: 0.35rem;">Create MediStock Account</h2>
+  <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 1.25rem;">
+    The first registered user in a fresh DynamoDB table is automatically assigned the <strong>Administrator</strong> role; subsequent registrations receive <strong>Inventory Staff</strong> access.
+  </p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-group">
+      <label for="full_name">Full Name</label>
+      <input type="text" id="full_name" name="full_name" value="{{ form_data.get('full_name', '') }}" required minlength="2" maxlength="80" placeholder="Dr. Priya Nair">
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input type="email" id="email" name="email" value="{{ form_data.get('email', '') }}" required autocomplete="email" placeholder="priya.nair@hospital.org">
+    </div>
+
+    <div class="form-group">
+      <label for="department">Department / Unit</label>
+      <input type="text" id="department" name="department" value="{{ form_data.get('department', 'Central Pharmacy') }}" maxlength="80" placeholder="Central Pharmacy">
+    </div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters">
+      </div>
+      <div class="form-group">
+        <label for="confirm_password">Confirm Password</label>
+        <input type="password" id="confirm_password" name="confirm_password" required minlength="8" autocomplete="new-password" placeholder="Repeat password">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Create Account</button>
+  </form>
+
+  <p style="margin-top: 1.15rem; font-size: 0.88rem; color: var(--muted); text-align: center;">
+    Already registered? <a href="{{ url_for('login') }}">Sign in</a>
+  </p>
+</div>
+{% endblock %}

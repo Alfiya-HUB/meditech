@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}User Management{% endblock %}
+{% block page_title %}User &amp; Role Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Registered Healthcare Staff &amp; Administrators</h2>
+      <p style="font-size:0.84rem;color:var(--muted);">
+        Administrators have full inventory and user management privileges. Inventory staff can manage stock and delete only their own records.
+      </p>
+    </div>
+  </div>
+
+  {% if users %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>User</th>
+            <th>Department</th>
+            <th>Role</th>
+            <th>Status</th>
+            <th>Last Login (UTC)</th>
+            <th>Change Role</th>
+            <th>Account Access</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for user in users %}
+          <tr>
+            <td>
+              <strong>{{ user.full_name }}</strong>
+              <div style="font-size:0.78rem;color:var(--muted);">{{ user.email }}</div>
+            </td>
+            <td>{{ user.department }}</td>
+            <td>
+              {% if user.role == 'admin' %}
+                <span class="badge badge-info">Admin</span>
+              {% else %}
+                <span class="badge badge-neutral">Staff</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if user.is_active %}
+                <span class="badge badge-success">Active</span>
+              {% else %}
+                <span class="badge badge-danger">Inactive</span>
+              {% endif %}
+            </td>
+            <td style="font-size:0.82rem;color:var(--muted);">{{ user.last_login or 'Never' }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('update_user_role', target_email=user.email) }}" class="actions-row">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <select name="role" style="width:110px;padding:0.32rem 0.5rem;font-size:0.82rem;">
+                  <option value="staff" {% if user.role == 'staff' %}selected{% endif %}>Staff</option>
+                  <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                </select>
+                <button type="submit" class="btn btn-secondary btn-sm">Update</button>
+              </form>
+            </td>
+            <td>
+              {% if user.email != current_user.email %}
+                <form method="POST" action="{{ url_for('toggle_user_status', target_email=user.email) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  {% if user.is_active %}
+                    <button type="submit" class="btn btn-danger btn-sm">Deactivate</button>
+                  {% else %}
+                    <button type="submit" class="btn btn-primary btn-sm">Activate</button>
+                  {% endif %}
+                </form>
+              {% else %}
+                <span style="font-size:0.78rem;color:var(--muted);">Current session</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No users found in DynamoDB.</div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ medicine.name }}{% endblock %}
+{% block page_title %}Medicine Details{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 style="font-size:1.3rem;">{{ medicine.name }}</h2>
+      <div style="color:var(--muted);font-size:0.86rem;">
+        ID: <strong>{{ medicine.medicine_id }}</strong> &middot; Category: {{ medicine.category }} &middot; Manufacturer: {{ medicine.manufacturer }}
+      </div>
+    </div>
+    <div class="actions-row">
+      <a href="{{ url_for('edit_medicine', medicine_id=medicine.medicine_id) }}" class="btn btn-secondary btn-sm">Edit Medicine</a>
+      {% if can_delete_medicine %}
+        <form method="POST" action="{{ url_for('delete_medicine', medicine_id=medicine.medicine_id) }}" data-confirm="Delete '{{ medicine.name }}' and all of its batches? This action cannot be undone." style="display:inline;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button type="submit" class="btn btn-danger btn-sm">Delete Medicine</button>
+        </form>
+      {% endif %}
+      <a href="{{ url_for('inventory') }}" class="btn btn-secondary btn-sm">&larr; Inventory</a>
+    </div>
+  </div>
+
+  <div class="kpi-grid" style="margin-bottom:0.5rem;">
+    <div class="kpi-card">
+      <div class="kpi-label">Usable Stock</div>
+      <div class="kpi-value">{{ breakdown.usable_qty }}</div>
+      <div class="kpi-note">Valid non-expired units</div>
+    </div>
+    <div class="kpi-card info">
+      <div class="kpi-label">Min Threshold</div>
+      <div class="kpi-value">{{ medicine.min_threshold }}</div>
+      <div class="kpi-note">
+        Status:
+        {% if stock_status.code == 'in_stock' %}
+          <span class="badge badge-success">{{ stock_status.label }}</span>
+        {% elif stock_status.code == 'low_stock' %}
+          <span class="badge badge-warning">{{ stock_status.label }}</span>
+        {% else %}
+          <span class="badge badge-danger">{{ stock_status.label }}</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="kpi-card danger">
+      <div class="kpi-label">Expired Units</div>
+      <div class="kpi-value">{{ breakdown.expired_qty }}</div>
+      <div class="kpi-note">Excluded from usable stock</div>
+    </div>
+    <div class="kpi-card warn">
+      <div class="kpi-label">SNS Alert State</div>
+      <div class="kpi-value" style="font-size:1.15rem;margin-top:0.5rem;">
+        {% if medicine.low_stock_notified %}
+          <span class="badge badge-warning">Alert Sent</span>
+        {% else %}
+          <span class="badge badge-success">Armed / Ready</span>
+        {% endif %}
+      </div>
+      <div class="kpi-note">
+        {% if medicine.last_alert_at %}
+          Last sent: {{ medicine.last_alert_at }}
+        {% else %}
+          Unit price: ${{ '%.2f'|format(medicine.unit_price|float) }}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div style="font-size:0.8rem;color:var(--muted);margin-top:0.75rem;">
+    Created by {{ medicine.created_by }} on {{ medicine.created_at }} &middot; Last updated {{ medicine.updated_at }} (v{{ medicine.version }})
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Batch Inventory &amp; Stock Adjustments</h2>
+      <p style="font-size:0.84rem;color:var(--muted);">
+        Adjusting batch quantity updates DynamoDB and automatically evaluates SNS threshold alerts.
+      </p>
+    </div>
+  </div>
+
+  {% if batches %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Batch Number</th>
+            <th>Expiry Status</th>
+            <th>Unit Price</th>
+            <th>Update Quantity &amp; Expiry Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for batch in batches %}
+          <tr>
+            <td>
+              <strong>{{ batch.batch_number }}</strong>
+              <div style="font-size:0.74rem;color:var(--muted);">By {{ batch.created_by }}</div>
+            </td>
+            <td>
+              {% if batch.expiry_status == 'expired' %}
+                <span class="badge badge-danger">Expired ({{ -batch.days_remaining }}d ago)</span>
+              {% elif batch.expiry_status == 'expiring_soon' %}
+                <span class="badge badge-warning">Expiring in {{ batch.days_remaining }}d</span>
+              {% else %}
+                <span class="badge badge-success">Valid ({{ batch.days_remaining }}d)</span>
+              {% endif %}
+            </td>
+            <td>${{ '%.2f'|format(batch.unit_price|float) }}</td>
+            <td>
+              <form method="POST" action="{{ url_for('adjust_batch_stock', medicine_id=medicine.medicine_id, batch_number=batch.batch_number) }}" class="actions-row">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <input type="hidden" name="version" value="{{ batch.version }}">
+                <input type="number" name="quantity" value="{{ batch.quantity }}" min="0" max="10000000" required style="width:95px;" aria-label="Quantity">
+                <input type="date" name="expiry_date" value="{{ batch.expiry_date }}" required style="width:145px;" aria-label="Expiry Date">
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+              </form>
+            </td>
+            <td>
+              {% if current_user.is_admin or batch.created_by == current_user.email or medicine.created_by == current_user.email %}
+                <form method="POST" action="{{ url_for('delete_batch', medicine_id=medicine.medicine_id, batch_number=batch.batch_number) }}" data-confirm="Remove batch '{{ batch.batch_number }}'?">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                  <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                </form>
+              {% else %}
+                <span style="font-size:0.78rem;color:var(--muted);">Owner/Admin only</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">No batches recorded for this medicine yet. Add a batch below.</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Add New Batch to {{ medicine.name }}</h2>
+  </div>
+  <form method="POST" action="{{ url_for('add_batch', medicine_id=medicine.medicine_id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="batch_number">Batch Number *</label>
+        <input type="text" id="batch_number" name="batch_number" required pattern="[A-Za-z0-9._-]{2,40}" placeholder="e.g. BATCH-2026-02">
+      </div>
+      <div class="form-group">
+        <label for="quantity">Quantity *</label>
+        <input type="number" id="quantity" name="quantity" required min="0" max="10000000" value="50">
+      </div>
+      <div class="form-group">
+        <label for="expiry_date">Expiry Date *</label>
+        <input type="date" id="expiry_date" name="expiry_date" required>
+      </div>
+      <div class="form-group">
+        <label for="unit_price">Unit Price (USD)</label>
+        <input type="number" id="unit_price" name="unit_price" step="0.01" min="0" max="1000000" value="{{ '%.2f'|format(medicine.unit_price|float) }}">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">+ Add Batch</button>
+  </form>
+</div>
+{% endblock %}

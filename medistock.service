@@ -1,0 +1,18 @@
+[Unit]
+Description=MediStock Gunicorn Flask Application
+After=network.target
+
+[Service]
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/home/ec2-user/MediStock
+Environment="PATH=/home/ec2-user/MediStock/venv/bin"
+EnvironmentFile=/home/ec2-user/MediStock/.env
+ExecStart=/home/ec2-user/MediStock/venv/bin/gunicorn --workers 3 --bind 0.0.0.0:5000 app:app
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
